@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { filterableRegistryCatalog } from '../../../test/fixtures/filterableRegistryCatalog'
 import { sampleRegistryCatalog } from '../../../test/fixtures/sampleRegistryCatalog'
 import {
+  applyCatalogUpdatedSortToSearchParams,
   applyDownloadStatsPeriodToSearchParams,
   formatPackageDownloadCount,
+  parseCatalogSort,
   parseDownloadStatsPeriod,
   selectHomePopularPackages,
   sortPackagesByDownloadPeriod,
+  sortPackagesByLastUpdatedAt,
 } from './packageDownloadStats'
 import { packageDownloadStatsKey, type PackageDownloadStats } from '../domain/downloadStats'
 
@@ -38,6 +41,63 @@ describe('packageDownloadStats', () => {
     const allTime = applyDownloadStatsPeriodToSearchParams(withWindow, 'all')
     expect(allTime.get('period')).toBeNull()
     expect(allTime.get('q')).toBe('review')
+  })
+
+  it('treats sort=updated and download windows as mutually exclusive', () => {
+    const updated = applyCatalogUpdatedSortToSearchParams(
+      new URLSearchParams('period=30d&page=2&q=review'),
+    )
+    expect(updated.get('sort')).toBe('updated')
+    expect(updated.get('period')).toBeNull()
+    expect(updated.get('page')).toBeNull()
+    expect(updated.get('q')).toBe('review')
+    expect(parseCatalogSort(updated)).toEqual({ kind: 'updated' })
+
+    const downloads = applyDownloadStatsPeriodToSearchParams(updated, '7d')
+    expect(downloads.get('sort')).toBeNull()
+    expect(downloads.get('period')).toBe('7d')
+    expect(parseCatalogSort(downloads)).toEqual({ kind: 'downloads', period: '7d' })
+
+    const both = new URLSearchParams('sort=updated&period=7d')
+    expect(parseCatalogSort(both)).toEqual({ kind: 'updated' })
+    expect(parseCatalogSort(new URLSearchParams('sort=nope&period=30d'))).toEqual({
+      kind: 'downloads',
+      period: '30d',
+    })
+    expect(parseCatalogSort(new URLSearchParams('sort=nope'))).toEqual({
+      kind: 'downloads',
+      period: 'all',
+    })
+  })
+
+  it('sorts newest lastUpdatedAt first, undated last, and breaks ties by name', () => {
+    const packages = [
+      { ...filterableRegistryCatalog.packages[0], lastUpdatedAt: '2026-01-01T00:00:00.000Z' },
+      { ...filterableRegistryCatalog.packages[1], lastUpdatedAt: '2026-06-01T00:00:00.000Z' },
+      { ...filterableRegistryCatalog.packages[2] },
+      {
+        ...filterableRegistryCatalog.packages[1],
+        id: 'agents-repo/alpha-flow',
+        package: 'alpha-flow',
+        name: 'alpha-flow',
+        lastUpdatedAt: '2026-06-01T00:00:00.000Z',
+      },
+      {
+        ...filterableRegistryCatalog.packages[2],
+        id: 'other-org/undated-helper',
+        package: 'undated-helper',
+        name: 'undated-helper',
+        lastUpdatedAt: 'not-a-date',
+      },
+    ]
+
+    expect(sortPackagesByLastUpdatedAt(packages).map((pkg) => pkg.package)).toEqual([
+      'alpha-flow',
+      'plan-flow',
+      'review-agent',
+      'legacy-helper',
+      'undated-helper',
+    ])
   })
 
   it('drops page when the download window changes and keeps filters', () => {

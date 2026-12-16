@@ -8,7 +8,6 @@ import type { RegistryCatalog, RegistryPackage } from '../../domain/package'
 import {
   DOWNLOAD_STATS_PERIODS,
   formatDownloadStatsPeriodFilterLabel,
-  type DownloadStatsPeriod,
 } from '../../domain/downloadStats'
 import {
   PackageCatalogFilterBody,
@@ -192,14 +191,15 @@ export function PackageCatalogIndexLayout({
                   <Form.Label className="visually-hidden">{t('filters.sortByDownloads')}</Form.Label>
                   <Form.Select
                     size="sm"
-                    value={page.downloadPeriod}
-                    onChange={(event) => page.setDownloadPeriod(event.target.value as DownloadStatsPeriod)}
+                    value={page.catalogSortValue}
+                    onChange={(event) => page.setCatalogSort(event.target.value)}
                   >
                     {DOWNLOAD_STATS_PERIODS.map((period) => (
                       <option key={period} value={period}>
                         {formatDownloadStatsPeriodFilterLabel(period)}
                       </option>
                     ))}
+                    <option value="updated">{t('packageDetail.lastUpdated')}</option>
                   </Form.Select>
                 </Form.Group>
                 <FilterToggleButtons

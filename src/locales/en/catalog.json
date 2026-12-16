@@ -10,7 +10,7 @@
     "titleWithCount": "Filters, {{count}} selected",
     "show": "Show filters",
     "hide": "Hide filters",
-    "sortByDownloads": "Sort packages by download window",
+    "sortByDownloads": "Sort packages",
     "emptyMatch": "No packages match your current search or filters."
   },
   "packagesIndex": {

@@ -98,6 +98,22 @@ const hasRegistryPackageStrings = (value: Record<string, unknown>): boolean => {
   )
 }
 
+const hasOptionalRegistryPackageFields = (value: Record<string, unknown>): boolean => {
+  if (value.quickstart !== undefined && typeof value.quickstart !== 'string') {
+    return false
+  }
+
+  if (value.installTargets !== undefined && !isInstallTargets(value.installTargets)) {
+    return false
+  }
+
+  if (value.chatWeb !== undefined && typeof value.chatWeb !== 'boolean') {
+    return false
+  }
+
+  return value.lastUpdatedAt === undefined || typeof value.lastUpdatedAt === 'string'
+}
+
 const isRegistryPackage = (value: unknown): value is RegistryPackage => {
   if (!isRecord(value)) {
     return false
@@ -119,19 +135,7 @@ const isRegistryPackage = (value: unknown): value is RegistryPackage => {
     return false
   }
 
-  if (value.quickstart !== undefined && typeof value.quickstart !== 'string') {
-    return false
-  }
-
-  if (value.installTargets !== undefined && !isInstallTargets(value.installTargets)) {
-    return false
-  }
-
-  if (value.chatWeb !== undefined && typeof value.chatWeb !== 'boolean') {
-    return false
-  }
-
-  return true
+  return hasOptionalRegistryPackageFields(value)
 }
 
 const isAliases = (value: unknown): value is Record<string, string> => {

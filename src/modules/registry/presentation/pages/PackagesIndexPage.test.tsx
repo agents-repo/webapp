@@ -302,20 +302,100 @@ describe('PackagesIndexPage', () => {
     )
 
     await screen.findByRole('heading', { name: 'review-agent' })
-    expect(screen.getByLabelText('Sort packages by download window')).toHaveDisplayValue(
+    expect(screen.getByLabelText('Sort packages')).toHaveDisplayValue(
       'Downloads (All time)',
     )
     expect(screen.getByRole('option', { name: 'Downloads (All time)' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Downloads (Last 7 days)' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Downloads (Last 30 days)' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Downloads (Last 365 days)' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Last updated' })).toBeInTheDocument()
     const cardNames = () =>
       [...container.querySelectorAll('.package-card h3')].map((heading) => heading.textContent)
     expect(cardNames()).toEqual(['legacy-helper', 'review-agent', 'plan-flow'])
 
-    await user.selectOptions(screen.getByLabelText('Sort packages by download window'), '7d')
+    await user.selectOptions(screen.getByLabelText('Sort packages'), '7d')
     await waitFor(() => {
       expect(screen.getByTestId('location-search')).toHaveTextContent('period=7d')
+    })
+    expect(cardNames()).toEqual(['plan-flow', 'review-agent', 'legacy-helper'])
+  })
+
+  it('sorts by index lastUpdatedAt when Last updated is selected', async () => {
+    const user = userEvent.setup()
+    const packages = filterableRegistryCatalog.packages.map((pkg) => {
+      if (pkg.package === 'legacy-helper') {
+        return { ...pkg, lastUpdatedAt: '2026-08-01T00:00:00.000Z' }
+      }
+      if (pkg.package === 'review-agent') {
+        return { ...pkg, lastUpdatedAt: '2026-01-01T00:00:00.000Z' }
+      }
+      return pkg
+    })
+    useRegistryCatalogMock.mockReturnValue({
+      ...loadedCatalogContext,
+      catalog: { ...filterableRegistryCatalog, packages },
+      downloadStatsById: new Map([
+        [
+          'agents-repo/review-agent',
+          {
+            namespace: 'agents-repo',
+            package: 'review-agent',
+            downloads: 10,
+            downloads7d: 1,
+            downloads30d: 8,
+            downloads365d: 9,
+          },
+        ],
+        [
+          'agents-repo/plan-flow',
+          {
+            namespace: 'agents-repo',
+            package: 'plan-flow',
+            downloads: 5,
+            downloads7d: 20,
+            downloads30d: 4,
+            downloads365d: 5,
+          },
+        ],
+        [
+          'other-org/legacy-helper',
+          {
+            namespace: 'other-org',
+            package: 'legacy-helper',
+            downloads: 100,
+            downloads7d: 0,
+            downloads30d: 2,
+            downloads365d: 80,
+          },
+        ],
+      ]),
+    })
+
+    const { container } = renderWithProviders(
+      <>
+        <LocationSearch />
+        <PackagesIndexPage setHeaderSearchSlot={() => {}} />
+      </>,
+      { initialEntries: ['/packages?period=7d'] },
+    )
+
+    await screen.findByRole('heading', { name: 'plan-flow' })
+    const cardNames = () =>
+      [...container.querySelectorAll('.package-card h3')].map((heading) => heading.textContent)
+    expect(cardNames()).toEqual(['plan-flow', 'review-agent', 'legacy-helper'])
+
+    await user.selectOptions(screen.getByLabelText('Sort packages'), 'updated')
+    await waitFor(() => {
+      expect(screen.getByTestId('location-search')).toHaveTextContent('sort=updated')
+      expect(screen.getByTestId('location-search')).not.toHaveTextContent('period=')
+    })
+    expect(cardNames()).toEqual(['legacy-helper', 'review-agent', 'plan-flow'])
+
+    await user.selectOptions(screen.getByLabelText('Sort packages'), '7d')
+    await waitFor(() => {
+      expect(screen.getByTestId('location-search')).toHaveTextContent('period=7d')
+      expect(screen.getByTestId('location-search')).not.toHaveTextContent('sort=')
     })
     expect(cardNames()).toEqual(['plan-flow', 'review-agent', 'legacy-helper'])
   })
@@ -429,7 +509,7 @@ describe('PackagesIndexPage', () => {
     )
 
     expect(await screen.findByRole('heading', { name: 'page-agent-13' })).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Sort packages by download window'), '7d')
+    await user.selectOptions(screen.getByLabelText('Sort packages'), '7d')
     await waitFor(() => {
       expect(screen.getByTestId('location-search')).toHaveTextContent('period=7d')
       expect(screen.getByTestId('location-search')).not.toHaveTextContent('page=')

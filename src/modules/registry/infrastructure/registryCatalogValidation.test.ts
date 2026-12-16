@@ -216,6 +216,30 @@ describe('isRegistryCatalog', () => {
     ).toBe(true)
   })
 
+  it('accepts a string lastUpdatedAt and rejects a non-string', () => {
+    const dated = makeValidPackage()
+    dated.lastUpdatedAt = 'not-a-date'
+
+    expect(
+      isRegistryCatalog({
+        schemaVersion: '1.5.0',
+        updatedAt: '2026-06-08T02:09:56.645Z',
+        packages: [dated],
+      }),
+    ).toBe(true)
+
+    const invalid = makeValidPackage()
+    invalid.lastUpdatedAt = 1
+
+    expect(
+      isRegistryCatalog({
+        schemaVersion: '1.5.0',
+        updatedAt: '2026-06-08T02:09:56.645Z',
+        packages: [invalid],
+      }),
+    ).toBe(false)
+  })
+
   it('rejects invalid chatWeb types', () => {
     const pkg = makeValidPackage()
     pkg.chatWeb = 'true'

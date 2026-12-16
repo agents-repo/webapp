@@ -40,9 +40,13 @@ import {
   type PackageCatalogFilters,
 } from '../../application/packageCatalogFilters'
 import {
+  applyCatalogUpdatedSortToSearchParams,
   applyDownloadStatsPeriodToSearchParams,
-  parseDownloadStatsPeriod,
+  catalogSortValue,
+  isDownloadStatsPeriod,
+  parseCatalogSort,
   sortPackagesByDownloadPeriod,
+  sortPackagesByLastUpdatedAt,
 } from '../../application/packageDownloadStats'
 import {
   applyPackageCatalogPageToSearchParams,
@@ -53,7 +57,6 @@ import {
   parsePackageCatalogPage,
   slicePackageCatalogPage,
 } from '../../application/packageCatalogPagination'
-import type { DownloadStatsPeriod } from '../../domain/downloadStats'
 import type { RegistryCatalog, RegistryPackage } from '../../domain/package'
 import { useRegistryCatalog } from '../catalog/registryCatalogContext'
 import { PackageCatalogSearch } from '../components/PackageCatalogSearch'
@@ -165,7 +168,7 @@ export function usePackageCatalogIndexPage(options: {
     return options
   }, [])
   const urlFilters = useMemo(() => parsePackageCatalogFilters(searchParams), [searchParams])
-  const downloadPeriod = useMemo(() => parseDownloadStatsPeriod(searchParams), [searchParams])
+  const catalogSort = useMemo(() => parseCatalogSort(searchParams), [searchParams])
   const requestedPage = useMemo(() => parsePackageCatalogPage(searchParams), [searchParams])
   const [draftQuery, setDraftQuery] = useState(urlFilters.query)
   const [previousUrlQuery, setPreviousUrlQuery] = useState(urlFilters.query)
@@ -247,15 +250,14 @@ export function usePackageCatalogIndexPage(options: {
     return restrictPackagesToCollection(visiblePackages, activeCollection)
   }, [activeCollection, packages])
 
-  const filteredPackages = useMemo(
-    () =>
-      sortPackagesByDownloadPeriod(
-        filterPackageCatalog(listingPackages, filters),
-        downloadStatsById,
-        downloadPeriod,
-      ),
-    [downloadPeriod, downloadStatsById, filters, listingPackages],
-  )
+  const filteredPackages = useMemo(() => {
+    const filtered = filterPackageCatalog(listingPackages, filters)
+    if (catalogSort.kind === 'updated') {
+      return sortPackagesByLastUpdatedAt(filtered)
+    }
+
+    return sortPackagesByDownloadPeriod(filtered, downloadStatsById, catalogSort.period)
+  }, [catalogSort, downloadStatsById, filters, listingPackages])
   const sidebarVisibleForPageSize = isLgViewport && !sidebarCollapsed
   const catalogPageSize = getPackageCatalogPageSize(sidebarVisibleForPageSize)
   const catalogPageCount = getPackageCatalogPageCount(filteredPackages.length, catalogPageSize)
@@ -489,12 +491,18 @@ export function usePackageCatalogIndexPage(options: {
     })
   }, [])
 
-  const setDownloadPeriod = useCallback(
-    (period: DownloadStatsPeriod) => {
-      setSearchParams(
-        (previousParams) => applyDownloadStatsPeriodToSearchParams(previousParams, period),
-        getReplaceSearchParamsOptions(),
-      )
+  const setCatalogSort = useCallback(
+    (value: string) => {
+      setSearchParams((previousParams) => {
+        if (value === 'updated') {
+          return applyCatalogUpdatedSortToSearchParams(previousParams)
+        }
+        if (!isDownloadStatsPeriod(value)) {
+          return previousParams
+        }
+
+        return applyDownloadStatsPeriodToSearchParams(previousParams, value)
+      }, getReplaceSearchParamsOptions())
     },
     [getReplaceSearchParamsOptions, setSearchParams],
   )
@@ -545,8 +553,8 @@ export function usePackageCatalogIndexPage(options: {
     clearFilters,
     filterByOwner,
     isFacetSelected,
-    downloadPeriod,
-    setDownloadPeriod,
+    catalogSortValue: catalogSortValue(catalogSort),
+    setCatalogSort,
     showLoadingSpinner: isCatalogLoading && !catalog,
   }
 }

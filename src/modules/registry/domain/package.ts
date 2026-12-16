@@ -39,6 +39,7 @@ export interface RegistryPackage {
   quickstart?: string
   installTargets?: InstallTargetEntry[]
   chatWeb?: boolean
+  lastUpdatedAt?: string
 }
 
 export interface RegistryCatalog {

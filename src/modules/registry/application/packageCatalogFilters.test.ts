@@ -159,6 +159,22 @@ describe('parsePackageCatalogFilters and applyPackageCatalogFiltersToSearchParam
     expect(serialized.toString()).toBe('utm=keep')
   })
 
+  it('preserves sort=updated across filter rewrites', () => {
+    const serialized = applyPackageCatalogFiltersToSearchParams(
+      new URLSearchParams('sort=updated&q=review'),
+      {
+        ...EMPTY_PACKAGE_CATALOG_FILTERS,
+        query: 'review',
+        categories: ['automation'],
+      },
+    )
+
+    expect(serialized.get('sort')).toBe('updated')
+    expect(serialized.get('period')).toBeNull()
+    expect(serialized.get('q')).toBe('review')
+    expect(serialized.get('category')).toBe('automation')
+  })
+
   it('preserves period across filter rewrites', () => {
     const serialized = applyPackageCatalogFiltersToSearchParams(
       new URLSearchParams('period=7d&q=review'),

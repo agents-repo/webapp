@@ -76,7 +76,7 @@ test.describe('Catalog filters', () => {
     await page.goto('/packages?period=7d')
     await waitForCatalogSettled(page)
 
-    await expect(page.getByLabel('Sort packages by download window')).toHaveValue('7d')
+    await expect(page.getByLabel('Sort packages')).toHaveValue('7d')
     await expect(page.getByRole('option', { name: 'Downloads (All time)' })).toBeAttached()
     await expect(page.getByRole('option', { name: 'Downloads (Last 7 days)' })).toBeAttached()
     await expect(page.getByRole('option', { name: 'Downloads (Last 30 days)' })).toBeAttached()

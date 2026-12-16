@@ -118,9 +118,62 @@ export function selectHomePopularPackages(
   return [...withYearDownloads, ...fillers].slice(0, limit)
 }
 
+export const CATALOG_UPDATED_SORT = 'updated'
+
+export type CatalogSort =
+  | { readonly kind: 'downloads'; readonly period: DownloadStatsPeriod }
+  | { readonly kind: 'updated' }
+
+export type CatalogSortValue = DownloadStatsPeriod | typeof CATALOG_UPDATED_SORT
+
 export function parseDownloadStatsPeriod(searchParams: URLSearchParams): DownloadStatsPeriod {
   const value = (searchParams.get('period') ?? '').trim()
   return isDownloadStatsPeriod(value) ? value : DEFAULT_DOWNLOAD_STATS_PERIOD
+}
+
+export function parseCatalogSort(searchParams: URLSearchParams): CatalogSort {
+  const sort = (searchParams.get('sort') ?? '').trim()
+  if (sort === CATALOG_UPDATED_SORT) {
+    return { kind: 'updated' }
+  }
+
+  return { kind: 'downloads', period: parseDownloadStatsPeriod(searchParams) }
+}
+
+export function catalogSortValue(sort: CatalogSort): CatalogSortValue {
+  return sort.kind === 'updated' ? CATALOG_UPDATED_SORT : sort.period
+}
+
+function packageLastUpdatedTime(pkg: RegistryPackage): number | null {
+  if (typeof pkg.lastUpdatedAt !== 'string') {
+    return null
+  }
+
+  const time = Date.parse(pkg.lastUpdatedAt)
+  return Number.isFinite(time) ? time : null
+}
+
+function comparePackagesByLastUpdatedAt(left: RegistryPackage, right: RegistryPackage): number {
+  const leftTime = packageLastUpdatedTime(left)
+  const rightTime = packageLastUpdatedTime(right)
+  if (leftTime === null && rightTime === null) {
+    return packageSortId(left).localeCompare(packageSortId(right))
+  }
+  if (leftTime === null) {
+    return 1
+  }
+  if (rightTime === null) {
+    return -1
+  }
+  if (leftTime !== rightTime) {
+    return rightTime - leftTime
+  }
+
+  return packageSortId(left).localeCompare(packageSortId(right))
+}
+
+export function sortPackagesByLastUpdatedAt(packages: readonly RegistryPackage[]): RegistryPackage[] {
+  return [...packages].sort((left, right) => comparePackagesByLastUpdatedAt(left, right))
 }
 
 export function applyDownloadStatsPeriodToSearchParams(
@@ -129,11 +182,20 @@ export function applyDownloadStatsPeriodToSearchParams(
 ): URLSearchParams {
   const next = new URLSearchParams(searchParams)
   next.delete(PACKAGE_CATALOG_PAGE_PARAM)
+  next.delete('sort')
   if (period === DEFAULT_DOWNLOAD_STATS_PERIOD) {
     next.delete('period')
   } else {
     next.set('period', period)
   }
 
+  return next
+}
+
+export function applyCatalogUpdatedSortToSearchParams(searchParams: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(searchParams)
+  next.delete(PACKAGE_CATALOG_PAGE_PARAM)
+  next.delete('period')
+  next.set('sort', CATALOG_UPDATED_SORT)
   return next
 }
