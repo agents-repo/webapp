@@ -10,7 +10,7 @@
     "titleWithCount": "Filtros, {{count}} seleccionados",
     "show": "Mostrar filtros",
     "hide": "Ocultar filtros",
-    "sortByDownloads": "Ordenar paquetes por ventana de descargas",
+    "sortByDownloads": "Ordenar paquetes",
     "emptyMatch": "Ningún paquete coincide con tu búsqueda o filtros actuales."
   },
   "packagesIndex": {
