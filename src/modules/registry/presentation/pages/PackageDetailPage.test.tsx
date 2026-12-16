@@ -26,6 +26,7 @@ describe('PackageDetailPage', () => {
     cleanup()
     vi.clearAllMocks()
     vi.unstubAllGlobals()
+    vi.useRealTimers()
     resetPackageDetailRepositoryForTests()
   })
 
@@ -272,6 +273,9 @@ describe('PackageDetailPage', () => {
   })
 
   it('shows a recently updated badge when detail was updated within 90 days', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-10-15T00:00:00.000Z'))
+
     useRegistryCatalogMock.mockReturnValue(loadedCatalogContext)
     vi.stubGlobal(
       'fetch',
