@@ -42,17 +42,22 @@ package name, owner, description, and tags. Filtering a card by owner from
 Home opens Packages with `q=@owner`. The crawlable [Packages](/packages) index
 uses the same search fields plus category, and adds store-style filters for
 category, tags, install targets, status, cost band, and Use in chat. Selected
-search, filters, download-window sort, and result page are stored in the page
+search, filters, sort, and result page are stored in the page
 URL so you can reload or share the view. The packages index and namespace
 listings show numbered page navigation when more than 9 packages match. Each
 page has 9 cards. `page` is omitted when you are on page 1. Changing search,
-filters, or download-window sort returns to page 1. Home stays an unpaginated
+filters, or sort returns to page 1. Home stays an unpaginated
 popular slice.
 
 On [Packages](/packages) and namespace listings, sort packages by download
 window (**Downloads (All time)**, **Downloads (Last 7 days)**,
-**Downloads (Last 30 days)**, **Downloads (Last 365 days)**). The default is
-all time. Sorting does not hide packages. Popular category and tag chips sit
+**Downloads (Last 30 days)**, **Downloads (Last 365 days)**) or by
+**Last updated**. The default is all-time downloads, which omits `period`.
+Choosing a download window sets `period` and removes `sort`. Choosing
+**Last updated** sets `sort=updated`, removes `period`, and orders by the
+catalog index `lastUpdatedAt` (newest first). Packages with a missing or
+invalid date come last. Ties break by namespace and package id. Sorting does
+not hide packages. Popular category and tag chips sit
 above the cards. The full checkbox groups are in a collapsible sidebar on
 large screens (Hide filters / Show filters) and in a Filters panel on smaller
 screens. Facet groups that already have a selected value in the URL start
