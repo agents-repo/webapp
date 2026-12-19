@@ -24,8 +24,11 @@ This project follows the pinned runtime declared in `.nvmrc` and `package.json`.
 Use Corepack when possible so local npm matches CI.
 
 ```bash
-corepack enable npm
-corepack prepare npm@12.0.1 --activate
+nvm use
+NODE_BIN="$(dirname "$(command -v node)")"
+"$NODE_BIN/npm" install -g corepack@0.37.0 && hash -r
+"$NODE_BIN/corepack" enable --install-directory "$NODE_BIN" npm
+"$NODE_BIN/corepack" prepare npm@12.0.1 --activate
 npm install
 ```
 
